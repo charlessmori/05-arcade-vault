@@ -1,6 +1,6 @@
 # SPEC 04 — Integración de Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-08
 > **Objective:** Integrar Supabase en el proyecto Next.js, con dependencias, variables de entorno y clientes de navegador y servidor, sin crear esquemas ni autenticación.
