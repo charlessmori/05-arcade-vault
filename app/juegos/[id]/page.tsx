@@ -1,7 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getGame, getGames } from "@/lib/catalog";
-import { seededScores } from "@/lib/scores";
+import { getTopScores } from "@/lib/scores";
+
+async function Leaderboard({ gameId }: { gameId: string }) {
+  const scores = await getTopScores(gameId, 10);
+
+  if (scores.length === 0) {
+    return (
+      <div className="p-6 text-center text-(--ink-faint)">
+        <div className="pixel mb-2 text-[10px] text-(--magenta)">AÚN NO HAY PUNTUACIONES</div>
+        <div className="text-sm">Sé el primero en el marcador.</div>
+      </div>
+    );
+  }
+
+  return scores.map((r, i) => (
+    <div
+      key={r.rank}
+      className={"lb-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")}
+    >
+      <div className="rk">#{String(r.rank).padStart(2, "0")}</div>
+      <div className="pl">
+        {r.name}
+        <div className="text-[10px] tracking-widest text-(--ink-faint)">{r.date}</div>
+      </div>
+      <div className="sc">{r.score.toLocaleString("es-ES")}</div>
+    </div>
+  ));
+}
 
 export async function generateStaticParams() {
   return (await getGames()).map((g) => ({ id: g.id }));
@@ -11,8 +39,6 @@ export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]
   const { id } = await params;
   const game = await getGame(id);
   if (!game) notFound();
-
-  const scores = seededScores(id.length * 17 + 3, 10);
 
   return (
     <div className="av-detail fade-in">
@@ -61,21 +87,15 @@ export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]
       <aside>
         <div className="leaderboard">
           <h3>MEJORES PUNTUACIONES</h3>
-          {scores.map((r, i) => (
-            <div
-              key={r.name}
-              className={
-                "lb-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")
-              }
-            >
-              <div className="rk">#{String(r.rank).padStart(2, "0")}</div>
-              <div className="pl">
-                {r.name}
-                <div className="text-[10px] tracking-widest text-(--ink-faint)">{r.date}</div>
+          <Suspense
+            fallback={
+              <div className="pixel p-6 text-center text-[10px] text-(--ink-faint)">
+                CARGANDO PUNTUACIONES<span className="blink">_</span>
               </div>
-              <div className="sc">{r.score.toLocaleString("es-ES")}</div>
-            </div>
-          ))}
+            }
+          >
+            <Leaderboard gameId={game.id} />
+          </Suspense>
         </div>
       </aside>
     </div>
