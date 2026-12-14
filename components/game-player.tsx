@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { AsteroidsGame } from "@/components/asteroids-game";
 import { useSession } from "@/components/session-provider";
 import type { AsteroidsStats } from "@/lib/asteroids/engine";
@@ -9,31 +9,97 @@ import type { Game } from "@/lib/games";
 
 const LIVES = 3;
 
+type Phase = "ready" | "playing" | "paused" | "over";
+
+function Key({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex min-w-6 items-center justify-center rounded-sm border border-white/30 bg-white/5 px-1.5 py-0.5 text-(--ink)">
+      {children}
+    </kbd>
+  );
+}
+
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+  );
+}
+
 export function GamePlayer({ game }: { game: Game }) {
   const { user, saveScore } = useSession();
-  // Solo ASTEROIDES es jugable; el resto mantiene la puntuación simulada.
+  // Solo ASTEROIDES es jugable; el resto mantiene la puntuación simulada, sin pantalla de inicio.
   const real = game.id === "asteroides";
+  const initialPhase: Phase = real ? "ready" : "playing";
+  const [phase, setPhase] = useState<Phase>(initialPhase);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(LIVES);
   const [realLevel, setRealLevel] = useState(1);
   const [runKey, setRunKey] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [over, setOver] = useState(false);
   // null = aún no editado: se usa el usuario de la sesión (o INVITADO).
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   const name = editedName ?? user?.name ?? "INVITADO";
   const level = real ? realLevel : 1 + Math.floor(score / 2500);
+  const paused = phase === "paused";
+  const over = phase === "over";
 
+  // Con cacheComponents Next oculta la página en vez de desmontarla (Activity): al
+  // ocultarse se limpia el efecto y la partida vuelve a la pantalla de inicio.
+  useLayoutEffect(() => {
+    return () => {
+      setPhase(initialPhase);
+      setScore(0);
+      setLives(LIVES);
+      setRealLevel(1);
+      setSaved(false);
+    };
+  }, [initialPhase]);
+
+  // Puntuación simulada (resto de juegos).
   useEffect(() => {
-    if (real || over || paused) return;
+    if (real || phase !== "playing") return;
     const t = setInterval(
       () => setScore((s) => s + Math.floor(10 + Math.random() * 90)),
       220,
     );
     return () => clearInterval(t);
-  }, [real, over, paused]);
+  }, [real, phase]);
+
+  // Teclado del reproductor: Espacio empieza, P pausa y reanuda.
+  useEffect(() => {
+    if (!real) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || isTypingTarget(e.target)) return;
+      if (e.code === "Space" && phase === "ready") {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        setPhase("playing");
+      } else if (e.code === "KeyP") {
+        if (phase === "playing") setPhase("paused");
+        else if (phase === "paused") setPhase("playing");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [real, phase]);
+
+  // Pausa automática al ocultar la pestaña o perder el foco la ventana; no se reanuda sola.
+  useEffect(() => {
+    if (!real) return;
+    const autoPause = () => setPhase((p) => (p === "playing" ? "paused" : p));
+    const onVisibility = () => {
+      if (document.hidden) autoPause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", autoPause);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", autoPause);
+    };
+  }, [real]);
 
   const handleStats = (s: AsteroidsStats) => {
     setScore(s.score);
@@ -41,13 +107,13 @@ export function GamePlayer({ game }: { game: Game }) {
     setRealLevel(s.level);
   };
 
+  // JUGAR DE NUEVO arranca directamente, sin volver a la pantalla de inicio.
   const restart = () => {
     setScore(0);
     setLives(LIVES);
     setRealLevel(1);
     setRunKey((k) => k + 1);
-    setPaused(false);
-    setOver(false);
+    setPhase("playing");
     setSaved(false);
   };
 
@@ -55,6 +121,8 @@ export function GamePlayer({ game }: { game: Game }) {
     saveScore({ game: game.id, score, name });
     setSaved(true);
   };
+
+  const btnOff = "disabled:pointer-events-none disabled:opacity-40";
 
   return (
     <div className="av-player fade-in">
@@ -82,18 +150,23 @@ export function GamePlayer({ game }: { game: Game }) {
         <div className="hud-actions">
           <button
             type="button"
-            className="btn yellow"
+            className={`btn yellow ${btnOff}`}
+            disabled={phase === "ready" || over}
             onClick={(e) => {
               e.currentTarget.blur(); // Espacio no debe volver a activar el botón
-              setPaused((p) => !p);
+              setPhase((p) => (p === "playing" ? "paused" : "playing"));
             }}
           >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
           <button
             type="button"
-            className="btn magenta"
-            onClick={() => setOver(true)}
+            className={`btn magenta ${btnOff}`}
+            disabled={phase === "ready"}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setPhase("over");
+            }}
           >
             FIN
           </button>
@@ -108,9 +181,9 @@ export function GamePlayer({ game }: { game: Game }) {
           {real ? (
             <AsteroidsGame
               runKey={runKey}
-              paused={paused || over}
+              running={phase === "playing"}
               onStats={handleStats}
-              onGameOver={() => setOver(true)}
+              onGameOver={() => setPhase("over")}
             />
           ) : (
             <div className="game-arena">
@@ -121,12 +194,45 @@ export function GamePlayer({ game }: { game: Game }) {
               <div className="player-ship"></div>
             </div>
           )}
+          {phase === "ready" && (
+            <div className="crt-content z-5 bg-black/85">
+              <div className="flex flex-col items-center gap-4 px-4 sm:gap-6">
+                <div className="pixel neon-cyan text-[16px] sm:text-[22px]">
+                  {game.title}
+                </div>
+                <dl className="mono grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1.5 text-left text-[10px] text-(--ink-dim) sm:gap-x-6 sm:gap-y-2.5 sm:text-[12px]">
+                  <dt className="flex gap-1">
+                    <Key>←</Key>
+                    <Key>→</Key>
+                  </dt>
+                  <dd>Girar la nave</dd>
+                  <dt>
+                    <Key>↑</Key>
+                  </dt>
+                  <dd>Propulsar</dd>
+                  <dt>
+                    <Key>Espacio</Key>
+                  </dt>
+                  <dd>Disparar</dd>
+                  <dt>
+                    <Key>P</Key>
+                  </dt>
+                  <dd>Pausar</dd>
+                </dl>
+                <div className="pixel neon-yellow text-[10px] motion-safe:animate-pulse sm:text-[12px]">
+                  PULSA ESPACIO PARA EMPEZAR
+                </div>
+              </div>
+            </div>
+          )}
           {paused && (
             <div className="crt-content z-5 bg-black/60">
               <div>
                 <div className="pixel neon-yellow text-[22px]">EN PAUSA</div>
                 <div className="mono mt-2.5 text-[11px] tracking-[0.16em] text-(--ink-dim)">
-                  PULSA REANUDAR PARA CONTINUAR
+                  {real
+                    ? "PULSA P O REANUDAR PARA CONTINUAR"
+                    : "PULSA REANUDAR PARA CONTINUAR"}
                 </div>
               </div>
             </div>
