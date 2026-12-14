@@ -3,7 +3,7 @@ import { FeatureIcon } from "@/components/home/feature-icon";
 import { MiniCard } from "@/components/home/mini-card";
 import { Reveal } from "@/components/home/reveal";
 import { Silhouettes } from "@/components/home/silhouettes";
-import { GAMES } from "@/lib/games";
+import { getGames } from "@/lib/catalog";
 import {
   FAQS,
   FEATURES,
@@ -13,7 +13,9 @@ import {
   TOP_PLAYERS,
 } from "@/lib/home";
 
-export default function Home() {
+export default async function Home() {
+  const games = await getGames();
+
   return (
     <div className="home fade-in">
       {/* HERO */}
@@ -74,7 +76,7 @@ export default function Home() {
           <div className="section-rule"></div>
         </div>
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.slice(0, 6).map((g) => (
             <MiniCard key={g.id} game={g} />
           ))}
         </div>
