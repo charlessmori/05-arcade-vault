@@ -15,6 +15,17 @@ export type Game = {
 
 export const GAMES: Game[] = [
   {
+    id: "asteroides",
+    title: "ASTEROIDES",
+    short: "Rompe asteroides y sobrevive al campo de rocas.",
+    long: "Pilota una nave en un espacio sin bordes. Dispara a los asteroides para partirlos en fragmentos más pequeños y rápidos. Recoge el disparo triple y aguanta con tus 3 vidas nivel tras nivel.",
+    cat: "SHOOTER",
+    cover: "cover-asteroides",
+    color: "cyan",
+    best: 32600,
+    plays: "1.2K",
+  },
+  {
     id: "bloque-buster",
     title: "BLOQUE BUSTER",
     short: "Rebota la pelota y destruye muros de neón.",
