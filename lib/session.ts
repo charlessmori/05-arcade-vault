@@ -1,8 +1,6 @@
 export type User = { name: string };
-export type SavedScore = { game: string; score: number; name: string; at: number };
 
 export const USER_KEY = "av_user";
-export const SCORES_KEY = "av_scores";
 
 // Pequeño store sobre localStorage para usarlo con useSyncExternalStore.
 const listeners = new Set<() => void>();
@@ -45,13 +43,4 @@ export function writeUser(user: User | null) {
     else localStorage.removeItem(USER_KEY);
   } catch {}
   emit();
-}
-
-export function appendScore(entry: Omit<SavedScore, "at">) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(SCORES_KEY) || "[]");
-    const all: SavedScore[] = Array.isArray(parsed) ? parsed : [];
-    all.push({ ...entry, at: Date.now() });
-    localStorage.setItem(SCORES_KEY, JSON.stringify(all));
-  } catch {}
 }

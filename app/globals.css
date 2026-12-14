@@ -1336,6 +1336,15 @@ body {
     caret 0.8s steps(1) infinite;
   width: 0;
 }
+.toast-error {
+  font-family: var(--pixel);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  color: var(--magenta);
+  text-shadow: 0 0 8px rgba(255, 0, 110, 0.6);
+  margin-top: 12px;
+}
 @keyframes typewriter {
   to {
     width: 22ch;
