@@ -87,8 +87,10 @@ Datos semilla:
 Tipos TypeScript, escritos a mano:
 
 ```ts
-// lib/games.ts
+// lib/games.ts (importable desde el cliente: solo tipos y CATS)
 export type Game = {/* igual que hoy */};
+
+// lib/catalog.ts (solo servidor, con "use cache")
 export function getGames(): Promise<Game[]>; // ordenados por sort_order
 export function getGame(id: string): Promise<Game | undefined>;
 
@@ -118,11 +120,12 @@ Convenciones:
 ## Implementation plan
 
 1. Aplicar con `apply_migration` la creación de `games` y `scores`, RLS, políticas, constraints e índice, y con una segunda migración los datos semilla. Verificación: `list_tables` muestra las dos tablas con RLS; `execute_sql` devuelve 9 juegos, 12 filas por juego y `max(score) = games.best` en cada uno; `get_advisors` (security) no reporta tablas sin RLS. La app no cambia.
-2. Leer `node_modules/next/dist/docs/01-app` sobre `cacheComponents`, `use cache` y obtención de datos. Crear `lib/supabase/public.ts` con `createPublicClient()` y añadir `getGames()` y `getGame()` asíncronas en `lib/games.ts`, dejando `GAMES` donde está. Verificación: `npx tsc --noEmit` y `npm run lint` pasan.
+2. Leer `node_modules/next/dist/docs/01-app` sobre `cacheComponents`, `use cache` y obtención de datos. Crear `lib/supabase/public.ts` con `createPublicClient()` y crear `lib/catalog.ts` con `getGames()` y `getGame()` asíncronas, dejando `GAMES` en `lib/games.ts`. Verificación: `npx tsc --noEmit` y `npm run lint` pasan.
 3. Migrar los consumidores del catálogo y eliminar el array `GAMES`:
    - `app/page.tsx`, `app/games/page.tsx` y `components/library.tsx` (recibe los juegos por props).
    - `app/juegos/[id]/page.tsx` y `app/juegos/[id]/jugar/page.tsx`, incluido `generateStaticParams`.
    - `components/hall-of-fame.tsx` (recibe los juegos por props).
+   - `proxy.ts`: sustituye el `Set` de ids construido con `GAMES` por una consulta de los ids a `games` con `createPublicClient()`, guardados en memoria unos minutos. Mantiene el 404 para ids desconocidos.
      Verificación: `npm run build` pasa y la biblioteca muestra las mismas 9 tarjetas, ASTEROIDES primera.
 4. Añadir `getTopScores` en `lib/scores.ts` y eliminar `seededScores`. En `/juegos/[id]` mostrar el top 10 real. En `/salon` cargar en el servidor el top 12 de cada juego y pasarlo a `HallOfFame`; eliminar el bloque mock "TU MEJOR MARCA" y añadir el estado vacío. Verificación: el detalle y el salón muestran los datos semilla y el #1 coincide con "Mejor global".
 5. En `components/game-player.tsx`, sustituir `saveScore` por un insert en `scores` con estados `idle`, `saving`, `saved` y `error`. Eliminar `appendScore`, `saveScore`, `SCORES_KEY` y `SavedScore` de `lib/session.ts` y `components/session-provider.tsx`. Llamar a `router.refresh()` tras guardar. Usar `/frontend-design` para el mensaje de error y el estado del botón. Verificación: jugar una partida, guardar y ver la fila en `/salon` y en el detalle.
@@ -162,6 +165,10 @@ Convenciones:
 
 - **Sí:** tabla `games` en Supabase como fuente única del catálogo. Decisión del usuario. Con `scores` necesita clave foránea, y dos fuentes de verdad se desincronizarían.
 - **No:** mantener `lib/games.ts` como catálogo y usar `games` solo para la clave foránea.
+- **Sí:** `getGames()` y `getGame()` en `lib/catalog.ts`, solo servidor. Decisión del usuario durante la implementación. `lib/games.ts` lo importan Client Components (`CATS`, tipos) y un módulo que importa `next/cache` rompe el build en el cliente.
+- **No:** mover `CATS` para dejar las funciones en `lib/games.ts`. Toca más archivos sin ganar nada.
+- **Sí:** `proxy.ts` consulta los ids a `games` con caché en memoria. Decisión del usuario durante la implementación. Mantiene el 404 correcto sin duplicar la lista de juegos.
+- **No:** lista fija de ids en el proxy (se desincroniza de la tabla) ni quitar la validación (vuelve el 200 en ids desconocidos).
 - **No:** una "tabla de juegos" solo visual en la interfaz.
 - **Sí:** leaderboard real en `/salon` y en el detalle del juego. Decisión del usuario.
 - **Sí:** guardar la puntuación en Supabase desde el modal de ASTEROIDES. Decisión del usuario. Sin esto, retirar `av_scores` dejaría el juego sin ningún registro.
