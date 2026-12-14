@@ -245,6 +245,15 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
+      {real && (
+        <p
+          role="note"
+          className="mono mt-4 hidden rounded-sm border border-(--magenta) bg-black/40 px-4 py-3 text-center text-[12px] text-(--ink-dim) [@media(hover:none)_and_(pointer:coarse)]:block"
+        >
+          {game.title} se juega con teclado. Ábrelo en un ordenador para jugar.
+        </p>
+      )}
+
       {over && (
         <div className="modal-bd">
           <div className="modal">
