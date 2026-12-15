@@ -1,4 +1,5 @@
 import { createAsteroidsGame } from "@/lib/asteroids/engine";
+import { createCaidaGame } from "@/lib/caida/engine";
 import type { CreateGame } from "@/lib/playable";
 
 export type PlayableGame = {
@@ -20,5 +21,16 @@ export const PLAYABLE: Record<string, PlayableGame> = {
       { keys: ["P"], action: "Pausar" },
     ],
     hud: { lives: true, level: true },
+  },
+  caida: {
+    create: createCaidaGame,
+    controls: [
+      { keys: ["←", "→"], action: "Mover" },
+      { keys: ["↑", "X"], action: "Rotar" },
+      { keys: ["↓"], action: "Bajar" },
+      { keys: ["Espacio"], action: "Caída instantánea" },
+      { keys: ["P"], action: "Pausar" },
+    ],
+    hud: { lives: false, level: true },
   },
 };
