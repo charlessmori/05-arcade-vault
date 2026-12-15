@@ -1,6 +1,6 @@
 # SPEC 09 — Juego SERPENTINA jugable con leaderboard
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07
 > **Date:** 2026-12-15
 > **Objective:** Crear el juego SERPENTINA (Snake clásico con frutas pixel-art como comida), jugable en `/juegos/serpentina/jugar` con HUD (solo puntuación), modal de fin y puntuaciones en Supabase.
