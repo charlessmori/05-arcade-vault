@@ -2,6 +2,7 @@ import { createAsteroidsGame } from "@/lib/asteroids/engine";
 import { createBloqueBusterGame } from "@/lib/bloque-buster/engine";
 import { createCaidaGame } from "@/lib/caida/engine";
 import type { CreateGame } from "@/lib/playable";
+import { createSerpentinaGame } from "@/lib/serpentina/engine";
 
 export type PlayableGame = {
   create: CreateGame;
@@ -42,5 +43,14 @@ export const PLAYABLE: Record<string, PlayableGame> = {
       { keys: ["P"], action: "Pausar" },
     ],
     hud: { lives: false, level: true },
+  },
+  serpentina: {
+    create: createSerpentinaGame,
+    controls: [
+      { keys: ["↑", "↓", "←", "→"], action: "Girar la serpiente" },
+      { keys: ["W", "A", "S", "D"], action: "Girar la serpiente" },
+      { keys: ["P"], action: "Pausar" },
+    ],
+    hud: { lives: false, level: false },
   },
 };

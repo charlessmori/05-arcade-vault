@@ -237,7 +237,7 @@ export function GamePlayer({ game }: { game: Game }) {
                 </div>
                 <dl className="mono grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1.5 text-left text-[10px] text-(--ink-dim) sm:gap-x-6 sm:gap-y-2.5 sm:text-[12px]">
                   {playable?.controls.map((c) => (
-                    <Fragment key={c.action}>
+                    <Fragment key={`${c.keys.join("+")}:${c.action}`}>
                       <dt className="flex gap-1">
                         {c.keys.map((k) => (
                           <Key key={k}>{k}</Key>
@@ -313,7 +313,8 @@ export function GamePlayer({ game }: { game: Game }) {
             )}
             {real && saveState === "error" && (
               <div className="toast-error" role="alert">
-                ▸ NO SE PUDO GUARDAR. COMPRUEBA TU CONEXIÓN E INTÉNTALO DE NUEVO.
+                ▸ NO SE PUDO GUARDAR. COMPRUEBA TU CONEXIÓN E INTÉNTALO DE
+                NUEVO.
               </div>
             )}
             {real && saveState === "saved" && (
