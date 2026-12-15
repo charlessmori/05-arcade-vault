@@ -1,6 +1,6 @@
 # SPEC 07 — Juego CAÍDA jugable con leaderboard
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06
 > **Date:** 2026-12-15
 > **Objective:** Portar `references/started-games/03-tetris` como el juego CAÍDA, jugable en `/juegos/caida/jugar` con HUD (puntuación y nivel), modal de fin y puntuaciones en Supabase, e introducir el registro genérico de juegos jugables.
