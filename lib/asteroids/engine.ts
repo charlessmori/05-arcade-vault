@@ -16,24 +16,7 @@ import {
   dist,
   rand,
 } from "./entities";
-
-export type AsteroidsStats = { score: number; lives: number; level: number };
-
-export type AsteroidsCallbacks = {
-  /** Solo se llama cuando cambia algún valor. */
-  onStats: (stats: AsteroidsStats) => void;
-  /** Una vez por partida, al perder la última vida. */
-  onGameOver: (score: number) => void;
-};
-
-export type AsteroidsGame = {
-  /** Partida nueva desde cero; sirve también para reiniciar. */
-  start: () => void;
-  pause: () => void;
-  resume: () => void;
-  /** Cancela el bucle y quita los listeners. */
-  destroy: () => void;
-};
+import type { GameCallbacks, GameEngine } from "@/lib/playable";
 
 type State = "playing" | "dead" | "gameover";
 
@@ -55,8 +38,8 @@ function isTypingTarget(target: EventTarget | null) {
 
 export function createAsteroidsGame(
   canvas: HTMLCanvasElement,
-  callbacks: AsteroidsCallbacks,
-): AsteroidsGame {
+  callbacks: GameCallbacks,
+): GameEngine {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
@@ -109,7 +92,7 @@ export function createAsteroidsGame(
   let powerUpSpawned = false;
   let killsSinceSpawn = 0;
 
-  let lastStats: AsteroidsStats | null = null;
+  let lastStats: { score: number; lives: number; level: number } | null = null;
 
   function emitStats() {
     if (
