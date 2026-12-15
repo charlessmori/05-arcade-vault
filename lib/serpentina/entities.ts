@@ -39,3 +39,26 @@ export const COLORS = {
   /** Núcleo del fallback cuando la imagen de frutas no está disponible. */
   core: "#ff006e",
 } as const;
+
+/** Intervalo de tick (ms) según las frutas comidas. */
+export function tickIntervalFor(fruitsEaten: number) {
+  return Math.max(
+    MIN_TICK_MS,
+    INITIAL_TICK_MS -
+      TICK_STEP_MS * Math.floor(fruitsEaten / FRUITS_PER_SPEEDUP),
+  );
+}
+
+export const DIRECTION_VECTORS: Record<Direction, Cell> = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
+export const OPPOSITE: Record<Direction, Direction> = {
+  up: "down",
+  down: "up",
+  left: "right",
+  right: "left",
+};
