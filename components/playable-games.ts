@@ -1,4 +1,5 @@
 import { createAsteroidsGame } from "@/lib/asteroids/engine";
+import { createBloqueBusterGame } from "@/lib/bloque-buster/engine";
 import { createCaidaGame } from "@/lib/caida/engine";
 import type { CreateGame } from "@/lib/playable";
 
@@ -18,6 +19,15 @@ export const PLAYABLE: Record<string, PlayableGame> = {
       { keys: ["←", "→"], action: "Girar la nave" },
       { keys: ["↑"], action: "Propulsar" },
       { keys: ["Espacio"], action: "Disparar" },
+      { keys: ["P"], action: "Pausar" },
+    ],
+    hud: { lives: true, level: true },
+  },
+  "bloque-buster": {
+    create: createBloqueBusterGame,
+    controls: [
+      { keys: ["←", "→"], action: "Mover (teclado)" },
+      { keys: ["Ratón"], action: "Mover (ratón)" },
       { keys: ["P"], action: "Pausar" },
     ],
     hud: { lives: true, level: true },
