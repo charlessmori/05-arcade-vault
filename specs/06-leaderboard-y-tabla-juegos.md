@@ -1,6 +1,6 @@
 # SPEC 06 — Leaderboard y tabla de juegos en Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 04, SPEC 05
 > **Date:** 2026-12-14
 > **Objective:** Mover el catálogo de juegos y las puntuaciones a las tablas `games` y `scores` de Supabase, mostrar el leaderboard real en `/salon` y en el detalle del juego, y guardar en `scores` las puntuaciones de ASTEROIDES.
