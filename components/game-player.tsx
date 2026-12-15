@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AsteroidsGame } from "@/components/asteroids-game";
 import { useSession } from "@/components/session-provider";
 import type { AsteroidsStats } from "@/lib/asteroids/engine";
 import type { Game } from "@/lib/games";
+import { createClient } from "@/lib/supabase/client";
 
 const LIVES = 3;
 
 type Phase = "ready" | "playing" | "paused" | "over";
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 function Key({ children }: { children: ReactNode }) {
   return (
@@ -28,7 +31,8 @@ function isTypingTarget(target: EventTarget | null) {
 }
 
 export function GamePlayer({ game }: { game: Game }) {
-  const { user, saveScore } = useSession();
+  const { user } = useSession();
+  const router = useRouter();
   // Solo ASTEROIDES es jugable; el resto mantiene la puntuación simulada, sin pantalla de inicio.
   const real = game.id === "asteroides";
   const initialPhase: Phase = real ? "ready" : "playing";
@@ -39,7 +43,9 @@ export function GamePlayer({ game }: { game: Game }) {
   const [runKey, setRunKey] = useState(0);
   // null = aún no editado: se usa el usuario de la sesión (o INVITADO).
   const [editedName, setEditedName] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  // Partida en curso: descarta la respuesta de un guardado si ya se empezó otra.
+  const runRef = useRef(0);
 
   const name = editedName ?? user?.name ?? "INVITADO";
   const level = real ? realLevel : 1 + Math.floor(score / 2500);
@@ -54,7 +60,8 @@ export function GamePlayer({ game }: { game: Game }) {
       setScore(0);
       setLives(LIVES);
       setRealLevel(1);
-      setSaved(false);
+      runRef.current += 1;
+      setSaveState("idle");
     };
   }, [initialPhase]);
 
@@ -114,12 +121,25 @@ export function GamePlayer({ game }: { game: Game }) {
     setRealLevel(1);
     setRunKey((k) => k + 1);
     setPhase("playing");
-    setSaved(false);
+    runRef.current += 1;
+    setSaveState("idle");
   };
 
-  const save = () => {
-    saveScore({ game: game.id, score, name });
-    setSaved(true);
+  const save = async () => {
+    if (saveState === "saving" || saveState === "saved") return;
+    const run = runRef.current;
+    setSaveState("saving");
+    const { error } = await createClient()
+      .from("scores")
+      .insert({ game_id: game.id, name: name.trim() || "INVITADO", score });
+    if (run !== runRef.current) return;
+    if (error) {
+      setSaveState("error");
+      return;
+    }
+    setSaveState("saved");
+    // Actualiza el salón y el detalle ya cargados en la caché del router.
+    router.refresh();
   };
 
   const btnOff = "disabled:pointer-events-none disabled:opacity-40";
@@ -260,7 +280,7 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
-            {!saved ? (
+            {real && saveState !== "saved" && (
               <div className="input-row">
                 <input
                   value={name}
@@ -269,11 +289,26 @@ export function GamePlayer({ game }: { game: Game }) {
                   }
                   placeholder="TUS INICIALES"
                 />
-                <button type="button" className="btn yellow" onClick={save}>
-                  GUARDAR PUNTUACIÓN
+                <button
+                  type="button"
+                  className={"btn yellow " + btnOff}
+                  disabled={saveState === "saving"}
+                  onClick={save}
+                >
+                  {saveState === "saving"
+                    ? "GUARDANDO…"
+                    : saveState === "error"
+                      ? "REINTENTAR"
+                      : "GUARDAR PUNTUACIÓN"}
                 </button>
               </div>
-            ) : (
+            )}
+            {real && saveState === "error" && (
+              <div className="toast-error" role="alert">
+                ▸ NO SE PUDO GUARDAR. COMPRUEBA TU CONEXIÓN E INTÉNTALO DE NUEVO.
+              </div>
+            )}
+            {real && saveState === "saved" && (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
             )}
             <div className="actions">

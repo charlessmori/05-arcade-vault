@@ -1,6 +1,6 @@
 # SPEC 05 — Juego ASTEROIDES jugable
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-12-08
 > **Objective:** Portar el juego de `references/started-games/02-asteroids` a la plataforma como un juego nuevo llamado ASTEROIDES, jugable en `/juegos/asteroides/jugar` con el HUD y el modal de fin del reproductor.
