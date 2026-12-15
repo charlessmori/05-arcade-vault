@@ -2,11 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AsteroidsGame } from "@/components/asteroids-game";
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { GameCanvas } from "@/components/game-canvas";
+import { PLAYABLE } from "@/components/playable-games";
 import { useSession } from "@/components/session-provider";
-import type { AsteroidsStats } from "@/lib/asteroids/engine";
 import type { Game } from "@/lib/games";
+import type { GameStats } from "@/lib/playable";
 import { createClient } from "@/lib/supabase/client";
 
 const LIVES = 3;
@@ -33,8 +41,9 @@ function isTypingTarget(target: EventTarget | null) {
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
   const router = useRouter();
-  // Solo ASTEROIDES es jugable; el resto mantiene la puntuación simulada, sin pantalla de inicio.
-  const real = game.id === "asteroides";
+  // Solo los juegos del registro son jugables; el resto mantiene la puntuación simulada, sin pantalla de inicio.
+  const playable = PLAYABLE[game.id];
+  const real = !!playable;
   const initialPhase: Phase = real ? "ready" : "playing";
   const [phase, setPhase] = useState<Phase>(initialPhase);
   const [score, setScore] = useState(0);
@@ -108,10 +117,10 @@ export function GamePlayer({ game }: { game: Game }) {
     };
   }, [real]);
 
-  const handleStats = (s: AsteroidsStats) => {
+  const handleStats = (s: GameStats) => {
     setScore(s.score);
-    setLives(s.lives);
-    setRealLevel(s.level);
+    setLives(s.lives ?? LIVES);
+    setRealLevel(s.level ?? 1);
   };
 
   // JUGAR DE NUEVO arranca directamente, sin volver a la pantalla de inicio.
@@ -156,16 +165,20 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="l">Puntuación</div>
             <div className="v">{score.toLocaleString("es-ES")}</div>
           </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">
-              {lives > 0 ? "♥ ".repeat(lives).trim() : "—"}
+          {(!playable || playable.hud.lives) && (
+            <div className="hud-stat lives">
+              <div className="l">Vidas</div>
+              <div className="v">
+                {lives > 0 ? "♥ ".repeat(lives).trim() : "—"}
+              </div>
             </div>
-          </div>
-          <div className="hud-stat level">
-            <div className="l">Nivel</div>
-            <div className="v">{String(level).padStart(2, "0")}</div>
-          </div>
+          )}
+          {(!playable || playable.hud.level) && (
+            <div className="hud-stat level">
+              <div className="l">Nivel</div>
+              <div className="v">{String(level).padStart(2, "0")}</div>
+            </div>
+          )}
         </div>
         <div className="hud-actions">
           <button
@@ -198,8 +211,10 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          {real ? (
-            <AsteroidsGame
+          {playable ? (
+            <GameCanvas
+              create={playable.create}
+              label={`Juego ${game.title}`}
               runKey={runKey}
               running={phase === "playing"}
               onStats={handleStats}
@@ -221,23 +236,16 @@ export function GamePlayer({ game }: { game: Game }) {
                   {game.title}
                 </div>
                 <dl className="mono grid grid-cols-[auto_auto] items-center gap-x-4 gap-y-1.5 text-left text-[10px] text-(--ink-dim) sm:gap-x-6 sm:gap-y-2.5 sm:text-[12px]">
-                  <dt className="flex gap-1">
-                    <Key>←</Key>
-                    <Key>→</Key>
-                  </dt>
-                  <dd>Girar la nave</dd>
-                  <dt>
-                    <Key>↑</Key>
-                  </dt>
-                  <dd>Propulsar</dd>
-                  <dt>
-                    <Key>Espacio</Key>
-                  </dt>
-                  <dd>Disparar</dd>
-                  <dt>
-                    <Key>P</Key>
-                  </dt>
-                  <dd>Pausar</dd>
+                  {playable?.controls.map((c) => (
+                    <Fragment key={c.action}>
+                      <dt className="flex gap-1">
+                        {c.keys.map((k) => (
+                          <Key key={k}>{k}</Key>
+                        ))}
+                      </dt>
+                      <dd>{c.action}</dd>
+                    </Fragment>
+                  ))}
                 </dl>
                 <div className="pixel neon-yellow text-[10px] motion-safe:animate-pulse sm:text-[12px]">
                   PULSA ESPACIO PARA EMPEZAR
