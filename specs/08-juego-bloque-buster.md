@@ -1,6 +1,6 @@
 # SPEC 08 — Juego BLOQUE BUSTER jugable con leaderboard
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07
 > **Date:** 2026-12-15
 > **Objective:** Portar `references/started-games/04-arkanoid` como el juego BLOQUE BUSTER, jugable en `/juegos/bloque-buster/jugar` con HUD (puntuación, vidas y nivel), modal de fin y puntuaciones en Supabase.
